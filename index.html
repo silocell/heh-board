@@ -96,6 +96,8 @@ function paint(){
   if (cur === "played") return played(c);
   if (!weekly) { c.appendChild(h("div", "empty", "Loading…")); return; }
   if (weekly === "soon") { c.appendChild(h("div", "empty", "This board switches on with the next server update. Check back soon!")); return; }
+  if (weekly === "signin") { var a = h("div", "empty"); a.innerHTML = 'Sign in on the <a style="color:inherit" href="https://civilinitiatives.org/">Launchpad</a> to see the boards.'; c.appendChild(a); return; }
+  if (weekly[cur] === null || weekly[cur] === undefined) { c.appendChild(h("div", "empty", "This board is coming soon: the Launchpad will start counting friends you invite.")); return; }
   var rows = weekly[cur] || [];
   c.appendChild(list(rows.map(function(r){ return { name: r.name, v: r.v, sub: r.sub }; }), function(r){ return Number(r.v).toLocaleString("en-GB"); }));
 }
@@ -116,7 +118,10 @@ function played(c){
   }
 }
 /* the weekly boards */
-if (sb) sb.rpc("board_get").then(function(r){ weekly = r.error || !r.data ? "soon" : r.data; if (cur !== "played") paint(); }, function(){ weekly = "soon"; });
+if (sb) sb.auth.getSession().then(function(s){
+  if (!s.data.session) { weekly = "signin"; return; }
+  return sb.rpc("board_get").then(function(r){ weekly = r.error || !r.data ? "soon" : r.data; });
+}).catch(function(){ weekly = "soon"; }).then(function(){ if (cur !== "played") paint(); });
 else weekly = "soon";
 paint();
 })();
